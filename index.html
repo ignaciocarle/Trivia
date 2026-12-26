@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trivia</title>
+<meta name="description" content="Trivia por equipos y rondas, con preguntas de música, cine, geografía, deportes e historia.">
+<meta name="theme-color" content="#1c1030">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" crossorigin>
+<style>
+:root{color-scheme:light;--ink:#1c1030;--sol:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ink);color:#fff;font:600 16px/1.4 Nunito,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;height:100dvh}
+h1,h2,.num{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.08;margin:0}
+button{font:800 15px/1.1 Nunito,system-ui,sans-serif;color:inherit;background:none;border:0;cursor:pointer;padding:0;touch-action:manipulation}
+button:disabled{opacity:.35;cursor:default}
+button:active:not(:disabled){transform:translateY(2px)}
+:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+svg{display:block}
+.in{width:100%;max-width:960px;margin-inline:auto;padding-inline:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{display:flex;align-items:center;gap:8px;padding-block:6px}
+#top p{margin:0;flex:1;line-height:1.15;white-space:nowrap}
+#top p b{display:block;font:400 19px/1.1 "Lilita One",Impact,sans-serif}
+#top p span{font-size:13px}
+.step{display:flex;align-items:center;background:#3a2b57;border-radius:10px;font-weight:800;font-size:14px}
+.step{flex:none}
+.step button{width:44px;height:44px;font-size:24px}
+#end{min-height:44px;border:2px solid #7a6a99;border-radius:10px;padding:0 10px;font-size:14px}
+#nums{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
+#nums button{flex:none;width:44px;height:44px;border:2px solid var(--c);border-radius:8px;background:var(--c);color:var(--ink)}
+#nums .ok{background:none;color:var(--c)}
+#nums [aria-current]{box-shadow:0 0 0 2px var(--ink) inset,0 0 0 2px #fff;border-color:#fff}
+#nums{padding-top:3px}
+</style>
+<header class="in"><div id="top"><p><b id="ron"></b><span id="prog"></span></p>
+<div class="step" role="group" aria-label="Cantidad de equipos"><button id="less" type="button" aria-label="Quitar un equipo">−</button><span id="cant" aria-live="polite"></span><button id="more" type="button" aria-label="Agregar un equipo">+</button></div>
+<button id="end" type="button" aria-label="Terminar partida">Terminar</button></div></header>
+<nav class="in" aria-label="Preguntas de la ronda"><div id="nums"></div></nav>
+<style>
+#deck{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+#deck::-webkit-scrollbar,#nums::-webkit-scrollbar{display:none}
+#deck section{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;background:var(--c);color:var(--ink);display:flex}
+#deck .in{margin-block:auto;padding-block:14px;display:grid;gap:14px}
+#deck :focus-visible{outline-color:var(--ink)}
+.meta{display:flex;align-items:center;gap:10px;font-weight:800}
+.meta .num{font-size:32px}
+.meta i{font-style:normal;font-size:14px;margin-left:auto;background:var(--ink);color:#fff;border-radius:99px;padding:4px 12px}
+h2{font-size:clamp(25px,6.4vw,44px);text-wrap:balance}
+.an{background:#fff;border-radius:12px;padding:11px 14px;font-weight:800;font-size:clamp(18px,4.6vw,24px);line-height:1.25}
+.play{display:grid;gap:8px}
+.play p{margin:0;font:400 24px/1.1 "Lilita One",Impact,sans-serif}
+.play div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.play .low{display:flex;justify-content:center}
+.play button{min-height:66px;border-radius:14px;display:grid;place-items:center;align-content:center;gap:3px;font-size:18px;background:#fff;border-bottom:4px solid #1c103055}
+.play small{font-size:15px;font-weight:800}
+.play svg{width:22px;height:22px}
+.play .low button{min-height:44px;padding:0 16px;background:none;border:0;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.play .res{font-size:28px;display:flex;align-items:center;gap:9px}
+.play .res svg{width:30px;height:30px;flex:none}
+.play .go{min-height:52px;background:var(--ink);border-color:var(--ink);color:#fff}
+.fin{text-align:center;justify-items:center}
+.big{min-height:52px;border-radius:12px;background:var(--ink);color:#fff;padding:0 22px;font-size:17px}
+</style>
+<main id="deck" tabindex="-1"></main>
+<style>
+#bar{padding-top:8px;display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr));gap:6px}
+#bar button{border-radius:10px;background:#3a2b57;padding:6px 0 5px;min-height:58px;border:2px solid transparent}
+#bar span{display:block;font-size:13px;font-weight:600;letter-spacing:-.02em;line-height:1.2;white-space:nowrap}
+footer{position:relative}
+#msg{position:absolute;inset:auto 0 100%;z-index:2;font-size:15px;background:#fff;color:var(--ink);font-weight:800;text-align:center;padding:9px 14px}
+#bar .num{display:block;font-size:28px}
+#bar .first .num{color:var(--sol)}
+#bar [aria-pressed=true]{background:#fff;color:var(--ink)}
+#bar [aria-pressed=true].first .num{color:var(--ink)}
+#bt{display:grid;grid-template-columns:50px minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:6px;padding-block:8px}
+#bt button{height:50px;border:2px solid #7a6a99;border-radius:10px;display:grid;place-items:center;align-content:center}
+#bt small{font-size:13px;font-weight:600}
+#bt svg{width:24px;height:24px}
+.many #deck .in{gap:10px;padding-block:9px}
+@media(max-height:680px){#deck .in{gap:8px;padding-block:8px}.play button{min-height:54px}h2{font-size:clamp(21px,5.8vw,40px)}.an{padding-block:7px}.meta .num{font-size:26px}}
+</style>
+<footer><div id="msg" role="status" hidden></div>
+<div class="in"><div id="bar" role="group" aria-label="Puntajes"></div></div>
+<div class="in" id="bt"><button id="reset" type="button" aria-label="Resetear la ronda" title="Resetear la ronda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9L20 8.500M20 3v5.500h-5.500"/></svg></button><button id="undo" type="button"></button><button id="prev" type="button" aria-label="Pregunta anterior" title="Pregunta anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><button id="next" type="button" aria-label="Pregunta siguiente, sin cambiar el turno" title="Pregunta siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button></div>
+</footer>
+<style>
+#res{position:fixed;inset:0;z-index:5;background:var(--sol);color:var(--ink);overflow-y:auto}
+#res .in{padding-block:22px 30px;display:grid;gap:16px;max-width:720px}
+#res svg{width:100%;height:auto;max-height:24vh}
+#res h1{font-size:clamp(32px,9vw,50px)}
+#res p{margin:0}
+#res ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#res li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 14px;font-weight:800;font-size:18px}
+#res li .num{font-size:28px}
+#res li small{display:block;font-size:14px}
+#res .win{background:var(--ink);color:#fff}
+#res ul{margin:0;padding:0;list-style:none}
+#res ul li{background:none;padding:5px 0;border-radius:0;border-top:2px solid #1c103022;font-size:16px}
+#res .act{display:grid;gap:8px}
+#res .sec{min-height:48px;border:2px solid var(--ink);border-radius:12px}
+#res form{display:grid;gap:8px}
+#res label{font-weight:800}
+#res input{font:600 16px/1.3 Nunito,system-ui,sans-serif;width:100%;min-height:48px;border:2px solid var(--ink);border-radius:12px;padding:0 12px;background:#fff;color:var(--ink)}
+#res .note{background:#fff;border-radius:12px;padding:12px 14px}
+#res :focus-visible{outline-color:var(--ink);outline-offset:2px}
+</style>
+<div id="res" role="dialog" aria-modal="true" aria-label="Resultados" hidden></div>
+<script>
+{
+// ¿Tenés la planilla publicada? Pegá acá el link CSV para que la usen todos los celulares.
+// También se puede cargar desde la app: Terminar > Banco de preguntas.
+const SHEET='';
+const CATS={musica:['Música','#ff8fb1'],cine:['Cine','#b79cff'],geografia:['Geografía','#6fd0f2'],deportes:['Deportes','#8fe08a'],historia:['Historia','#ffa063']};
+const DIF=['Fácil','Media','Difícil'],ART=`<svg viewBox="0 0 700 190" role="img" aria-label="Un disco, una claqueta, un globo terráqueo, una pelota y una columna">
+<rect y="168" width="700" height="22" fill="#1c1030"/>
+<g><circle cx="78" cy="100" r="68" fill="#1c1030"/><circle cx="78" cy="100" r="54" fill="none" stroke="#4a3a66" stroke-width="2"/><circle cx="78" cy="100" r="42" fill="none" stroke="#4a3a66" stroke-width="2"/><circle cx="78" cy="100" r="26" fill="#ff5d8f"/><circle cx="78" cy="100" r="5" fill="#ffd23f"/></g>
+<g><rect x="168" y="78" width="124" height="90" rx="6" fill="#7b4dff"/><path d="M168 78V60h124v18z" fill="#fff"/><path d="M180 60h20l-12 18h-20zM220 60h20l-12 18h-20zM260 60h20l-12 18h-20z" fill="#1c1030"/><g transform="rotate(-16 168 58)"><rect x="168" y="38" width="124" height="19" rx="3" fill="#fff"/><path d="M178 38h20l12 19h-20zM218 38h20l12 19h-20zM258 38h20l12 19h-20z" fill="#1c1030"/></g><path d="M215 104l38 20-38 20z" fill="#fff"/></g>
+<g><path d="M330 168h60l-14-14h-32z" fill="#1c1030"/><circle cx="360" cy="94" r="60" fill="#12a5d8"/><path d="M322 56c18-14 36-6 34 8s-14 12-12 26-14 10-22-2-14-18 0-32zM366 96c14-12 40-4 40 10s-18 34-28 34-6-16-12-24-8-14 0-20zM374 46c12-4 26 6 30 18-10 6-26 4-32-4s-6-12 2-14z" fill="#7ee081"/></g>
+<g><circle cx="494" cy="108" r="60" fill="#fff" stroke="#1c1030" stroke-width="4"/><path d="M494 84l23 17-9 27h-28l-9-27zM494 48l17 10-17 12-17-12zM551 92l-3 24-14-13 5-19zM437 92l3 24 14-13-5-19zM526 160l-20 8 4-19 18-3zM462 160l20 8-4-19-18-3z" fill="#1c1030"/><path d="M494 84V70M517 101l17 2M508 128l8 20M480 128l-8 20M471 101l-17 2" stroke="#1c1030" stroke-width="4"/></g>
+<g fill="#ff7a2f"><rect x="584" y="152" width="100" height="16"/><rect x="584" y="30" width="100" height="16"/><path d="M596 46h76v12h-76zM596 142h76v10h-76z" fill="#d9541a"/><rect x="602" y="58" width="64" height="84"/><path d="M612 58h7v84h-7zM631 58h7v84h-7zM650 58h7v84h-7z" fill="#d9541a"/></g>
+</svg>`,KEY='trivia-partida',KQ='trivia-partida-preguntas',KB='trivia-banco',KS='trivia-planilla',PER=50,TOP=9,MIN=2,MAX=10;
+const $=i=>document.getElementById(i),ids=Object.keys(CATS);
+const esc=t=>t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+let Q=load(KQ,{}); // preguntas de la partida en curso: id → [pregunta, respuesta]. Actualizar el banco no las cambia.
+const get=id=>{const [c,d]=id.split('-');return {c:CATS[c][1],cat:CATS[c][0],p:+d+1,dif:DIF[d],q:esc(Q[id][0]),a:esc(Q[id][1])}};
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// Banco: filas [categoría, dificultad 0-2, pregunta, respuesta] leídas de un CSV
+const plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const csv=t=>{const out=[];let row=[],v='',q=false;t=t.replace(/^\uFEFF/,'');
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){v+='"';i++}else q=false}else v+=c}
+    else if(c==='"')q=true;else if(c===','){row.push(v);v=''}
+    else if(c==='\n'){row.push(v);out.push(row);row=[];v=''}else if(c!=='\r')v+=c}
+  if(v||row.length){row.push(v);out.push(row)}return out};
+const parse=t=>{const rows=csv(t),head=(rows.shift()||[]).map(plain),at=['categoria','dificultad','pregunta','respuesta'].map(h=>head.indexOf(h));
+  if(at.includes(-1))throw Error('Ese link no trae las columnas categoria, dificultad, pregunta y respuesta.');
+  const seen=new Set(),ok=[];let bad=0;
+  rows.forEach(r=>{const [c,d,q,a]=at.map(i=>(r[i]||'').trim());if(!c&&!d&&!q&&!a)return;
+    const k=plain(c),n=DIF.findIndex(x=>plain(x)===plain(d));
+    if(!CATS[k]||n<0||!q||!a||seen.has(plain(q)))return void bad++;seen.add(plain(q));ok.push([k,n,q,a])});
+  if(!possible(ok))throw Error('No alcanzan las preguntas para una ronda: hacen falta al menos 4 de cada categoría en cada dificultad.');
+  return {rows:ok,bad}};
+const possible=rows=>ids.every(c=>[0,1,2].every(d=>rows.filter(x=>x[0]===c&&x[1]===d).length>=4));
+const grab=async u=>{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),12000);
+  try{const r=await fetch(u,{cache:'no-cache',signal:ctl.signal});if(!r.ok)throw Error();return await r.text()}
+  catch(e){throw Error('No se pudo leer el banco. Revisá la conexión y el link.')}finally{clearTimeout(t)}};
+const sheet=()=>load(KS,'')||SHEET;
+const refresh=async()=>{const u=sheet(),b=parse(await grab(u||'preguntas.csv'));bank={...b,from:u?'planilla':'app',at:Date.now()};store(KB,bank);return bank};
+let bank=load(KB,null);
+
+// 10 preguntas por categoría en cada ronda; 16 o 17 por dificultad. Sin repetir, hasta 9 rondas o hasta que no alcancen.
+const deal=()=>{
+  const pile={};Q={};ids.forEach(c=>pile[c]=[0,1,2].map(d=>mix(bank.rows.filter(x=>x[0]===c&&x[1]===d)).map((x,n)=>{const id=`${c}-${d}-${n}`;Q[id]=[x[2],x[3]];return id})));
+  const out=[];
+  for(let r=0;r<TOP;r++){
+    const need=(k,d)=>(k+r)%3===d?4:3;
+    if(!ids.every((c,k)=>[0,1,2].every(d=>pile[c][d].length>=need(k,d))))break;
+    out.push(mix(ids.flatMap((c,k)=>[0,1,2].flatMap(d=>pile[c][d].splice(0,need(k,d))))));
+  }
+  const used=new Set(out.flat());for(const id in Q)if(!used.has(id))delete Q[id];
+  store(KQ,Q);return out;
+};
+const fresh=n=>({n,rounds:deal(),r:0,turn:1,cur:null,rev:false,log:[],hist:[]});
+let S=null;
+const save=()=>store(KEY,S);
+
+// log: cada jugada {k,t,q,p,u,rv}. k: ok = bien, mal = −3, pass = pasó, out = descartada, turn = turno elegido a mano, reset (guarda en r lo anterior).
+// u y rv son el turno y el modo repaso antes de la jugada, para que Atrás los recupere.
+const T=()=>Array.from({length:S.n},(_,i)=>i+1);
+const sum=f=>S.log.reduce((n,x)=>n+(f(x)?x.p||0:0),0);
+const plays=q=>S.log.filter(x=>x.q===q),done=q=>plays(q).some(x=>x.k!=='pass'),passed=q=>plays(q).some(x=>x.k==='pass');
+const pts=()=>Array.from({length:MAX},(_,i)=>sum(x=>x.t===i+1));
+const round=()=>S.rounds[S.r],left=()=>round().filter(q=>!done(q));
+const after=t=>t%S.n+1;
+const cols=()=>S.n<=6?S.n:Math.ceil(S.n/2);
+const sg=n=>(n>0?'+':n<0?'−':'')+Math.abs(n),pl=n=>`${n<0?'−':''}${Math.abs(n)} ${Math.abs(n)===1?'punto':'puntos'}`;
+
+const deck=$('deck'),nums=$('nums'),bar=$('bar');
+let ask=null; // aviso de instalación de Chrome
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+addEventListener('appinstalled',()=>{ask=null});
+let list=[],pos=0,timer=0,last=-1000;
+const X='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#e5264b"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',OK='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2fb84f"/><path d="M7 12.500l3.500 3.500 6.500-7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+const build=()=>{ // arma las pantallas: toda la ronda, o solo las pendientes en el repaso
+  const all=round();
+  list=S.rev?left():all;
+  if(!list.length){S.rev=false;list=all}
+  deck.innerHTML=list.map(q=>{const x=get(q);return `<section data-q="${q}" style="--c:${x.c}" aria-label="Pregunta ${all.indexOf(q)+1}"><div class="in"><div class="meta"><span class="num">${all.indexOf(q)+1}</span>${x.cat}<i>${x.dif}, ${pl(x.p)}</i></div><h2>${x.q}</h2><div class="an">${x.a}</div><div class="play"></div></div></section>`}).join('')+`<section style="--c:#ffd23f" aria-label="Fin de la ronda"><div class="in fin"><h2 id="fh"></h2><button class="big" id="fb" type="button"></button></div></section>`;
+  nums.innerHTML=all.map((q,i)=>`<button type="button" data-q="${q}" style="--c:${get(q).c}" aria-label="Ir a la pregunta ${i+1}">${i+1}</button>`).join('');
+  pos=Math.max(0,list.indexOf(S.cur));
+  teams();jump(pos,false);
+};
+const teams=()=>{
+  document.body.style.setProperty('--k',cols());document.body.classList.toggle('many',S.n>6);
+  bar.innerHTML=T().map(t=>`<button type="button" data-t="${t}"><span>Equipo ${t}</span><b class="num"></b></button>`).join('');
+  paint();
+};
+const jump=(i,smooth=true)=>{
+  pos=Math.max(0,Math.min(i,list.length));
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  deck.scrollTo({left:pos*deck.clientWidth,behavior:smooth&&!calm?'smooth':'instant'});
+  here();
+};
+const here=()=>{
+  S.cur=list[pos]||null;
+  [...nums.children].forEach(b=>{if(b.dataset.q===S.cur){b.setAttribute('aria-current','true');nums.scrollTo({left:b.offsetLeft-nums.offsetLeft-nums.clientWidth/2+22,behavior:'instant'})}else b.removeAttribute('aria-current')});
+  $('prev').disabled=pos===0;
+  $('next').disabled=pos>=list.length;
+  save();
+};
+const paint=()=>{
+  deck.querySelectorAll('section[data-q]').forEach(s=>{const q=s.dataset.q,p=get(q).p,L=plays(q).filter(x=>x.k!=='pass');
+    s.querySelector('.play').innerHTML=L.length?`<p class="res">${L.some(x=>x.k==='ok')?OK:L.some(x=>x.k==='mal')?X:''}${L.map(x=>x.k==='ok'?`Equipo ${x.t}: bien, ${sg(x.p)}`:x.k==='mal'?`Equipo ${x.t}: mal, ${sg(x.p)}`:'Nadie la supo').join('. ')}</p><button class="go" data-k="go" type="button">${left().length?`Seguir: juega el equipo ${S.turn}`:'Ver puntajes'}</button>`
+    :`<p>Turno del equipo ${S.turn}</p><div><button data-k="mal" type="button">${X}Mal<small>−3</small></button><button data-k="ok" type="button">${OK}Bien<small>${sg(p)}</small></button></div><div class="low"><button data-k="pass" type="button">Pasar</button>${S.rev?'<button data-k="out" type="button">Nadie la sabe, descartar</button>':''}</div>`});
+  [...nums.children].forEach(b=>b.classList.toggle('ok',done(b.dataset.q)));
+  const P=pts(),max=Math.max(...P.slice(0,S.n));
+  [...bar.children].forEach((d,i)=>{const on=S.turn===i+1;d.querySelector('.num').textContent=P[i]<0?sg(P[i]):P[i];d.classList.toggle('first',P[i]>0&&P[i]===max);d.setAttribute('aria-pressed',on);d.setAttribute('aria-label',`Equipo ${i+1}, ${pl(P[i])}${on?', tiene el turno':'. Darle el turno'}`)});
+  const l=left().length,x=S.log[S.log.length-1];
+  $('ron').textContent=`Ronda ${S.r+1}/${S.rounds.length}`;
+  $('prog').textContent=S.rev&&l?`Faltan ${l}`:`${50-l} de 50`;
+  $('cant').textContent=`${S.n} equipos`;$('less').disabled=S.n<=MIN;$('more').disabled=S.n>=MAX;
+  $('fh').textContent=l?(l===1?'Falta 1 pregunta sin responder':`Faltan ${l} preguntas sin responder`):'Ronda completa';
+  $('fb').textContent=l?'Volver a las que faltan':'Ver puntajes';
+  $('reset').disabled=!x||x.k==='reset';$('undo').disabled=!x&&!S.back;
+  $('undo').innerHTML='Atrás'+(!x?(S.back?`<small>ronda ${S.r}</small>`:''):`<small>${{ok:`equipo ${x.t}: bien ${sg(x.p)}`,mal:`equipo ${x.t}: mal ${sg(x.p)}`,adj:`equipo ${x.t}: ${sg(x.p)}`,pass:`equipo ${x.t} pasó`,out:'descartada',turn:'cambio de turno',reset:'reseteo'}[x.k]}</small>`);
+  here();
+};
+const review=()=>{S.rev=true;S.cur=null;build()};
+// Va a la próxima sin jugar. Al terminar la ronda vuelve a las que quedaron sin responder, con el turno que siga.
+const advance=()=>{
+  if(!left().length)return results();
+  const i=list.findIndex((q,k)=>k>pos&&!done(q)&&(S.rev||!passed(q)));
+  if(i>=0)jump(i);else review();
+};
+// Bien, mal y descartar se quedan en la pregunta hasta tocar Seguir; pasar avanza en el momento.
+const quick=()=>performance.now()-last<450; // ignora el doble toque
+const play=(k,q)=>{
+  if(quick())return;
+  last=performance.now();
+  const t=S.turn;
+  S.log.push({k,q,t,p:k==='ok'?get(q).p:k==='mal'?-3:0,u:t,rv:S.rev});
+  if(k!=='out')S.turn=after(t);
+  hush();paint();
+  if(k==='pass')advance();
+};
+const say=t=>{clearTimeout(timer);$('msg').textContent=t;$('msg').hidden=false;timer=setTimeout(hush,3500)};
+const hush=()=>{clearTimeout(timer);$('msg').hidden=true};
+const told=x=>{const n=x.q?`, pregunta ${round().indexOf(x.q)+1}`:'';
+  return {ok:`equipo ${x.t}, bien ${sg(x.p)}${n}`,mal:`equipo ${x.t}, mal ${sg(x.p)}${n}`,adj:`equipo ${x.t}, ${sg(x.p)}`,pass:`equipo ${x.t} pasó${n}`,out:`descartada${n}`,turn:'cambio de turno',reset:'resetear la ronda'}[x.k]};
+
+// Resultados
+const rows=(P,n)=>Array.from({length:n},(_,i)=>({t:i+1,p:P[i]})).sort((a,b)=>b.p-a.p||a.t-b.t);
+const winners=h=>{const m=Math.max(...h.p.slice(0,h.n));return m>0?rows(h.p,h.n).filter(x=>x.p===m).map(x=>x.t):[]};
+const names=w=>w.length===1?`equipo ${w[0]}`:`equipos ${w.slice(0,-1).join(', ')} y ${w[w.length-1]}`;
+const show=h=>{const r=$('res');r.innerHTML=`<div class="in">${h}</div>`;r.hidden=false;r.scrollTop=0;r.querySelector('button').focus({preventScroll:true})};
+const close=()=>{$('res').hidden=true};
+const results=()=>{
+  hush();
+  const h={p:pts(),n:S.n},w=winners(h),last=S.r===S.rounds.length-1;
+  show(`${ART}<h1>${w.length?w.length>1?`Empate en la ronda ${S.r+1}`:`Ronda ${S.r+1}: ganó el equipo ${w[0]}`:`Ronda ${S.r+1}: nadie sumó`}</h1><ol>${rows(h.p,h.n).map(x=>`<li class="${w.includes(x.t)?'win':''}">Equipo ${x.t}<span class="num">${x.p<0?sg(x.p):x.p}</span></li>`).join('')}</ol><div class="act"><button class="big" data-a="${last?'final':'round'}" type="button">${last?'Ver resultado final':`Empezar la ronda ${S.r+2}`}</button><button class="sec" data-a="close" type="button">Volver a la ronda</button></div>`);
+};
+const final=()=>{
+  hush();
+  const cur=S.log.some(x=>x.q||x.p)?[{p:pts(),n:S.n,part:left().length>0}]:[],H=[...S.hist,...cur];
+  const n=Math.max(S.n,...H.map(h=>h.n)),tab=Array.from({length:n},(_,i)=>({t:i+1,
+    w:H.filter(h=>!h.part&&winners(h).includes(i+1)).length,p:H.reduce((s,h)=>s+(i<h.n?h.p[i]:0),0)})).sort((a,b)=>b.w-a.w||b.p-a.p||a.t-b.t);
+  const top=tab.filter(x=>x.w===tab[0].w&&x.p===tab[0].p&&(x.w||x.p>0)).map(x=>x.t);
+  show(`${ART}<h1>${top.length?top.length>1?'La partida terminó en empate':`Ganó el equipo ${top[0]}`:'Todavía no hay ganador'}</h1><p>Gana quien se llevó más rondas completas. Si empatan, define la suma de puntos de toda la partida.</p><ol>${tab.map(x=>`<li class="${top.includes(x.t)?'win':''}"><span>Equipo ${x.t}<small>${x.w} ${x.w===1?'ronda ganada':'rondas ganadas'}, puntos en total:</small></span><span class="num">${x.p<0?sg(x.p):x.p}</span></li>`).join('')}</ol>${H.length?`<ul>${H.map((h,i)=>{const w=winners(h);return `<li><span>Ronda ${i+1}${h.part?' (sin terminar)':''}</span><span>${w.length?`${names(w)}, ${pl(h.p[w[0]-1])}`:'nadie sumó'}</span></li>`}).join('')}</ul>`:''}<div class="act"><button class="big" data-a="close" type="button">Volver a la partida</button><button class="sec" data-a="new" type="button">Empezar una partida nueva</button><button class="sec" data-a="bank" type="button">Banco de preguntas</button>${ask?'<button class="sec" data-a="install" type="button">Instalar app</button>':''}</div>`);
+};
+const banco=(note='')=>{
+  show(`<h1>Banco de preguntas</h1><p>${bank.rows.length} preguntas, ${bank.from==='planilla'?'de tu planilla':'de la app'}. Actualizado el ${new Date(bank.at).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short',hour12:false})}.${bank.bad?` Filas salteadas por estar incompletas, repetidas o mal cargadas: ${bank.bad}.`:''}</p><p class="note" id="note" role="status"${note?'':' hidden'}>${esc(note)}</p><form id="bf"><label for="link">Link CSV de Google Sheets</label><input id="link" type="url" inputmode="url" autocomplete="off" placeholder="https://docs.google.com/…output=csv"><p>Si lo dejás vacío, usa las preguntas que vienen con la app.</p><button class="big" type="submit">Guardar y actualizar</button></form><p>Los cambios se usan desde la próxima partida. La que está en juego no cambia.</p><div class="act"><button class="sec" data-a="new" type="button">Empezar una partida nueva</button><button class="sec" data-a="close" type="button">Volver a la partida</button></div>`);
+  $('link').value=load(KS,'');
+};
+$('res').addEventListener('submit',async e=>{e.preventDefault();
+  const v=$('link').value.trim(),old=load(KS,''),say=t=>{if($('note')){$('note').hidden=false;$('note').textContent=t}};
+  if(v&&!/^https:\/\//.test(v))return say('El link tiene que empezar con https://');
+  const b=e.target.querySelector('button');b.disabled=true;say('Actualizando…');store(KS,v);
+  try{await refresh();if($('bf'))banco('Listo, banco actualizado.')}
+  catch(x){store(KS,old);say(x.message+' Sigue el banco anterior.');b.disabled=false}});
+$('res').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+  if(a==='close')close();
+  if(a==='final')final();
+  if(a==='round'){S.back={log:S.log,turn:S.turn,rev:S.rev,cur:S.cur};S.hist.push({p:pts(),n:S.n});S.r++;S.log=[];S.turn=1;S.rev=false;S.cur=null;close();build()}
+  if(a==='bank')banco();
+  if(a==='install'&&ask){ask.prompt();ask=null;b.remove()}
+  if(a==='new'){if(b.dataset.ok){S=fresh(S.n);close();build()}else{b.dataset.ok=1;b.textContent='Tocá otra vez para borrar esta partida'}}
+});
+
+deck.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='fb')return left().length?review():results();
+  if(b.dataset.k==='go'){if(!quick()){last=performance.now();advance()}return}
+  play(b.dataset.k,b.closest('section').dataset.q)});
+bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=+b.dataset.t;if(t===S.turn)return;S.log.push({k:'turn',u:S.turn,rv:S.rev});S.turn=t;paint()});
+nums.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const q=b.dataset.q;
+  if(!list.includes(q)){S.rev=false;S.cur=q;return build()}
+  const i=list.indexOf(q);jump(i,Math.abs(i-pos)<2)});
+$('prev').addEventListener('click',()=>jump(pos-1));
+$('next').addEventListener('click',()=>jump(pos+1));
+$('undo').addEventListener('click',()=>{hush();const x=S.log.pop();
+  if(!x){const k=S.back;if(!k)return;S.back=null;S.hist.pop();S.r--;S.log=k.log;S.turn=Math.min(k.turn,S.n);S.rev=k.rev;S.cur=k.cur;build();return say(`Volviste a la ronda ${S.r+1}`)} // vuelve a la ronda anterior
+  if(x.r)S.log=x.r;if(x.u)S.turn=Math.min(x.u,S.n);
+  if(x.q){S.cur=x.q;S.rev=!!x.rv;build()}else if(x.r){S.rev=!!x.rv;build()}else paint();say(`Deshiciste: ${told(x)}`)});
+$('reset').addEventListener('click',()=>{hush();S.log=[{k:'reset',r:S.log,u:S.turn,rv:S.rev}];S.turn=1;S.rev=false;S.cur=null;build()});
+$('less').addEventListener('click',()=>{S.n=Math.max(MIN,S.n-1);if(S.turn>S.n)S.turn=1;teams()});
+$('more').addEventListener('click',()=>{S.n=Math.min(MAX,S.n+1);teams()});
+$('end').addEventListener('click',final);
+let settle=0;
+deck.addEventListener('scroll',()=>{clearTimeout(settle);settle=setTimeout(()=>{const i=Math.round(deck.scrollLeft/deck.clientWidth);if(i!==pos){pos=i;here()}},120)},{passive:true});
+const ro=new ResizeObserver(()=>{if(S)jump(pos,false)});ro.observe(deck);
+addEventListener('keydown',e=>{if(!S)return;if(!$('res').hidden){if(e.key==='Escape')close();return}
+  if(e.key==='ArrowRight'){e.preventDefault();jump(pos+1)}if(e.key==='ArrowLeft'){e.preventDefault();jump(pos-1)}});
+const start=async()=>{
+  const g=load(KEY,null),ok=g&&Array.isArray(g.rounds)&&g.rounds.length&&g.rounds.flat().every(q=>Q[q]);
+  if(bank&&!possible(bank.rows))bank=null;
+  if(!bank){ // primera vez: baja el banco antes de jugar
+    try{await refresh()}catch(e){
+      try{bank={...parse(await grab('preguntas.csv')),from:'app',at:Date.now()};store(KB,bank)}
+      catch(x){show(`<h1>No se pudieron cargar las preguntas</h1><p>${esc(x.message)}</p><div class="act"><button class="big" data-a="retry" type="button">Reintentar</button></div>`);return}}
+  }else refresh().catch(()=>{}); // después: actualiza de fondo, sirve para la próxima partida
+  S=ok?g:fresh(6);build();
+};
+$('res').addEventListener('click',e=>{if(e.target.dataset.a==='retry')location.reload()});
+start();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
